@@ -12,6 +12,7 @@
     --bg:#edf2f6; --surface:#ffffff; --surface-2:#f4f8fb; --ink:#14232f; --muted:#5d7183;
     --line:#d8e2ea; --accent:#0f86c1; --accent-ink:#ffffff; --accent-soft:#e1f1fa;
     --navy:#0d2b45; --navy-2:#123a5c; --sky:#38b6e3; --danger:#c0392b; --danger-soft:#fdecea;
+    --ok:#1e7d46; --warn:#9a6206; --warn-soft:#fdf3e0;
     --shadow:0 1px 2px rgba(13,43,69,.06),0 8px 24px -12px rgba(13,43,69,.18);
     --radius:16px;
   }
@@ -20,11 +21,13 @@
       --bg:#0b141d; --surface:#13202d; --surface-2:#182837; --ink:#e8f1f8; --muted:#93a9bc;
       --line:#24394d; --accent:#2ea3dd; --accent-ink:#06283d; --accent-soft:#12334a;
       --navy:#0a2238; --navy-2:#0f3050; --sky:#4cc3ee; --danger:#ff8a7a; --danger-soft:#3a1d1a;
+      --ok:#5fce8f; --warn:#f0b95a; --warn-soft:#382c14;
       --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -14px rgba(0,0,0,.7);
     }
   }
   *{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%}
+  html{-webkit-text-size-adjust:100%; scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
   body{
     margin:0; background:var(--bg); color:var(--ink);
     font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -34,7 +37,9 @@
   a{color:var(--accent)}
   button,input{font:inherit}
   button{cursor:pointer}
+  button:disabled{cursor:not-allowed; opacity:.55}
   :focus-visible{outline:3px solid var(--sky); outline-offset:2px; border-radius:6px}
+  [hidden]{display:none !important}
 
   /* ---------- header ---------- */
   header{
@@ -61,7 +66,6 @@
   .owner-btn:hover{background:rgba(255,255,255,.14)}
   .owner-btn svg{width:16px;height:16px}
   .stats{display:flex; flex-wrap:wrap; gap:10px; padding-bottom:26px}
-  .stats[hidden]{display:none}
   .stat{
     background:rgba(255,255,255,.07); border:1px solid rgba(169,201,222,.28);
     border-radius:12px; padding:8px 14px; min-width:104px;
@@ -102,7 +106,7 @@
     display:inline-flex; align-items:center; gap:7px;
   }
   .refresh-btn svg{width:16px;height:16px}
-  .refresh-btn:disabled{opacity:.55; cursor:wait}
+  .refresh-btn:disabled{cursor:wait}
   .chips{display:flex; flex-wrap:wrap; gap:8px}
   .chips:empty{display:none}
   .chip{
@@ -116,8 +120,90 @@
   }
   .chip .n{opacity:.65; font-weight:500; margin-left:5px; font-variant-numeric:tabular-nums}
 
-  /* ---------- content ---------- */
+  /* ---------- owner upload panel ---------- */
   main{padding:22px 0 8px; min-height:46vh}
+  .panel{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:18px 20px; margin-bottom:26px;
+    scroll-margin-top:150px;
+  }
+  .panel-head{display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; justify-content:space-between}
+  .panel-head h2{margin:0; font-size:17px; display:flex; align-items:center; gap:9px}
+  .panel-head h2 svg{width:20px;height:20px;color:var(--accent)}
+  .panel-note{margin:6px 0 0; color:var(--muted); font-size:13.5px}
+  .lock-form{display:flex; flex-wrap:wrap; gap:10px; margin-top:14px}
+  .lock-form input[type="password"]{
+    flex:1 1 220px; min-width:0; min-height:44px; padding:10px 14px; border-radius:11px;
+    border:1px solid var(--line); background:var(--surface-2); color:var(--ink); font-size:15px;
+  }
+  .btn-primary{
+    min-height:44px; padding:10px 22px; border:0; border-radius:11px;
+    background:var(--accent); color:var(--accent-ink); font-weight:700; font-size:15px;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .btn-primary:hover:not(:disabled){filter:brightness(1.08)}
+  .btn-primary svg{width:17px;height:17px}
+  .btn-ghost{
+    min-height:44px; padding:9px 16px; border-radius:11px; border:1px solid var(--line);
+    background:var(--surface-2); color:var(--ink); font-weight:600; font-size:14px;
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  }
+  .btn-ghost:hover:not(:disabled){border-color:var(--accent); color:var(--accent)}
+  .form-error{margin:10px 0 0; color:var(--danger); font-size:14px; font-weight:600}
+  .unlocked-tag{
+    display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; color:var(--ok);
+  }
+  .unlocked-tag svg{width:15px;height:15px}
+  .dropzone{
+    margin-top:16px; border:2px dashed var(--line); border-radius:14px; background:var(--surface-2);
+    padding:30px 18px; text-align:center; cursor:pointer; transition:border-color .15s, background .15s;
+  }
+  .dropzone:hover,.dropzone:focus-visible{border-color:var(--accent)}
+  .dropzone.drag-over{border-color:var(--accent); background:var(--accent-soft)}
+  .dropzone svg{width:44px;height:44px;color:var(--accent)}
+  .dropzone .dz-title{margin:8px 0 2px; font-size:16px; font-weight:700}
+  .dropzone .dz-sub{margin:0; color:var(--muted); font-size:13.5px}
+  .upload-controls{display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-top:16px}
+  .field{display:flex; flex-direction:column; gap:5px; flex:1 1 200px; min-width:0}
+  .field label{font-size:13.5px; font-weight:700}
+  .field input{
+    min-height:44px; padding:10px 14px; border-radius:11px; border:1px solid var(--line);
+    background:var(--surface-2); color:var(--ink); font-size:15px; width:100%;
+  }
+  .field .hint{font-size:12.5px; color:var(--muted)}
+  .field .hint.bad{color:var(--danger); font-weight:600}
+  .queue{list-style:none; margin:16px 0 0; padding:0; display:flex; flex-direction:column; gap:10px}
+  .queue:empty{display:none}
+  .q-item{
+    border:1px solid var(--line); border-radius:12px; padding:12px 14px; background:var(--surface);
+  }
+  .q-top{display:flex; gap:10px; align-items:flex-start}
+  .q-main{flex:1; min-width:0}
+  .q-name{font-weight:700; font-size:14.5px; word-break:break-all; line-height:1.4}
+  .q-meta{color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; display:flex; flex-wrap:wrap; gap:2px 12px}
+  .q-remove{
+    flex:0 0 auto; width:36px; height:36px; border:0; border-radius:9px; background:transparent;
+    color:var(--muted); font-size:18px; line-height:1;
+  }
+  .q-remove:hover:not(:disabled){color:var(--danger); background:var(--danger-soft)}
+  .q-warn{
+    margin-top:8px; font-size:13px; color:var(--warn); background:var(--warn-soft);
+    border-radius:8px; padding:6px 10px;
+  }
+  .q-status{margin-top:8px; font-size:13.5px; font-weight:600; font-variant-numeric:tabular-nums}
+  .q-status.ok{color:var(--ok)}
+  .q-status.err{color:var(--danger)}
+  .q-status.wait{color:var(--muted)}
+  .progress{
+    margin-top:8px; height:10px; border-radius:999px; background:var(--surface-2);
+    border:1px solid var(--line); overflow:hidden;
+  }
+  .progress > i{display:block; height:100%; width:0; background:var(--accent); border-radius:999px; transition:width .2s linear}
+  @media (prefers-reduced-motion: reduce){ .progress > i{transition:none} }
+  .q-item.done .progress > i{background:var(--ok)}
+  .q-item.error .progress > i{background:var(--danger)}
+
+  /* ---------- file list ---------- */
   .group{margin-bottom:30px}
   .group-head{display:flex; align-items:baseline; flex-wrap:wrap; gap:8px 12px; margin:0 2px 14px}
   .group-head h2{margin:0; font-size:18px; display:flex; align-items:center; gap:9px; word-break:break-word}
@@ -137,7 +223,7 @@
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
     color:#fff;
   }
-  .tile::after{ /* folded corner */
+  .tile::after{
     content:""; position:absolute; top:0; right:0; width:14px; height:14px;
     background:linear-gradient(225deg, var(--surface) 49%, rgba(255,255,255,.45) 50%);
     border-bottom-left-radius:5px;
@@ -150,35 +236,39 @@
   .fname{margin:1px 0 4px; font-size:15.5px; font-weight:700; line-height:1.4; word-break:break-all}
   .fmeta{color:var(--muted); font-size:13px; display:flex; flex-wrap:wrap; gap:3px 12px; font-variant-numeric:tabular-nums}
   .fmeta .size{color:var(--ink); font-weight:700}
-  .card-actions{display:flex; gap:9px; margin-top:auto}
+  .card-actions{display:flex; flex-wrap:wrap; gap:9px; margin-top:auto}
   .dl-btn{
-    flex:1; min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    flex:1 1 110px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:8px;
     background:var(--accent); color:var(--accent-ink); text-decoration:none; font-weight:700; font-size:15px;
     border-radius:11px; padding:10px 14px;
   }
   .dl-btn:hover{filter:brightness(1.08)}
   .dl-btn svg{width:17px;height:17px}
-  .copy-btn{
+  .copy-btn,.delete-btn{
     min-height:44px; padding:10px 15px; border-radius:11px; border:1px solid var(--line);
     background:var(--surface-2); color:var(--ink); font-weight:600; font-size:14px; white-space:nowrap;
+    display:inline-flex; align-items:center; gap:6px;
   }
   .copy-btn:hover{border-color:var(--accent); color:var(--accent)}
+  .delete-btn{color:var(--danger)}
+  .delete-btn:hover{border-color:var(--danger); background:var(--danger-soft)}
+  .delete-btn svg{width:15px;height:15px}
 
   /* ---------- states ---------- */
   .state{
     text-align:center; padding:52px 22px; background:var(--surface); border:1px dashed var(--line);
-    border-radius:var(--radius); color:var(--muted);
+    border-radius:var(--radius); color:var(--muted); margin-bottom:30px;
   }
   .state svg{width:64px;height:64px;color:var(--accent);opacity:.75}
   .state h2{color:var(--ink); font-size:19px; margin:14px 0 6px}
-  .state p{margin:0 auto; max-width:440px; font-size:14.5px}
+  .state p{margin:0 auto; max-width:460px; font-size:14.5px}
   .state .btn{
     margin-top:18px; min-height:44px; padding:10px 22px; border-radius:11px; border:0;
     background:var(--accent); color:var(--accent-ink); font-weight:700; font-size:15px;
   }
   .state.error{border-color:var(--danger); background:var(--danger-soft)}
   .state.error svg{color:var(--danger)}
-  .skeleton-grid{display:grid; grid-template-columns:1fr; gap:14px}
+  .skeleton-grid{display:grid; grid-template-columns:1fr; gap:14px; margin-bottom:30px}
   @media (min-width:640px){ .skeleton-grid{grid-template-columns:repeat(2,1fr)} }
   @media (min-width:1024px){ .skeleton-grid{grid-template-columns:repeat(3,1fr)} }
   .skel{height:148px; border-radius:var(--radius); border:1px solid var(--line);
@@ -188,29 +278,32 @@
   @media (prefers-reduced-motion: reduce){ .skel{animation:none} }
   .result-note{color:var(--muted); font-size:13.5px; margin:0 2px 16px}
 
-  /* ---------- owner box & footer ---------- */
-  .owner-box{
-    margin:6px 0 30px; background:var(--accent-soft); border:1px solid var(--line);
-    border-radius:var(--radius); padding:18px 20px;
-  }
-  .owner-box h2{margin:0 0 8px; font-size:16.5px}
-  .owner-box p,.owner-box li{font-size:14px; color:var(--ink)}
-  .owner-box p{margin:0 0 8px}
-  .owner-box ol{margin:0 0 10px; padding-left:22px}
-  .owner-box li{margin:3px 0}
-  .owner-box .go{
-    display:inline-flex; align-items:center; gap:8px; min-height:42px; padding:9px 18px;
-    background:var(--navy); color:#eaf5fc; border-radius:11px; text-decoration:none; font-weight:700; font-size:14.5px;
-  }
-  @media (prefers-color-scheme: dark){ .owner-box .go{background:var(--accent); color:var(--accent-ink)} }
   footer{border-top:1px solid var(--line); padding:20px 0 34px; color:var(--muted); font-size:13px; text-align:center}
   footer p{margin:4px 0}
 
+  /* ---------- modal & toast ---------- */
+  .modal-backdrop{
+    position:fixed; inset:0; z-index:60; background:rgba(6,24,38,.55);
+    display:grid; place-items:center; padding:18px;
+  }
+  .modal{
+    background:var(--surface); color:var(--ink); border-radius:var(--radius); box-shadow:var(--shadow);
+    max-width:420px; width:100%; padding:22px;
+  }
+  .modal h2{margin:0 0 8px; font-size:18px}
+  .modal p{margin:0; font-size:14.5px; color:var(--muted); word-break:break-all}
+  .modal-actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:20px}
+  .modal-actions .btn-ghost{flex:1}
+  .btn-danger{
+    flex:1; min-height:44px; padding:10px 22px; border:0; border-radius:11px;
+    background:var(--danger); color:#fff; font-weight:700; font-size:15px;
+  }
+  @media (prefers-color-scheme: dark){ .btn-danger{color:#2b0f0c} }
   .toast{
     position:fixed; left:50%; bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     transform:translate(-50%,16px); background:var(--navy); color:#eaf5fc; padding:11px 20px;
     border-radius:999px; font-size:14px; font-weight:600; box-shadow:0 10px 30px rgba(0,0,0,.3);
-    opacity:0; pointer-events:none; transition:opacity .22s, transform .22s; z-index:50; max-width:92vw; text-align:center;
+    opacity:0; pointer-events:none; transition:opacity .22s, transform .22s; z-index:70; max-width:92vw; text-align:center;
   }
   .toast.show{opacity:1; transform:translate(-50%,0)}
   @media (prefers-reduced-motion: reduce){ .toast{transition:none} }
@@ -227,10 +320,10 @@
         </div>
         <div>
           <h1>凯伊文件下载站</h1>
-          <p class="tagline">站主上传，访客免费下载 · 下载走 GitHub CDN，速度视网络而定</p>
+          <p class="tagline">站主上传，访客免费下载 · 单个文件上限 450MB</p>
         </div>
       </div>
-      <a class="owner-btn" href="https://github.com/Sorry114514/sorry1145.github.io/releases/new" target="_blank" rel="noopener">
+      <a class="owner-btn" href="#owner-upload" id="owner-jump">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5m0 0L7.5 9.5M12 5l4.5 4.5"/><path d="M4 20h16"/></svg>
         站主上传
       </a>
@@ -238,8 +331,8 @@
     <div class="stats" id="stats" hidden>
       <div class="stat"><b id="stat-files">–</b><span>文件总数</span></div>
       <div class="stat"><b id="stat-size">–</b><span>总大小</span></div>
-      <div class="stat"><b id="stat-downloads">–</b><span>累计下载</span></div>
       <div class="stat"><b id="stat-groups">–</b><span>分类</span></div>
+      <div class="stat"><b id="stat-latest">–</b><span>最近更新</span></div>
     </div>
   </div>
 </header>
@@ -255,7 +348,7 @@
       <div class="seg" role="group" aria-label="排序方式">
         <button type="button" data-sort="newest" aria-pressed="true">最新</button>
         <button type="button" data-sort="largest" aria-pressed="false">最大</button>
-        <button type="button" data-sort="popular" aria-pressed="false">下载最多</button>
+        <button type="button" data-sort="name" aria-pressed="false">名称</button>
       </div>
       <button class="refresh-btn" id="refresh" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></svg>
@@ -267,46 +360,118 @@
 </div>
 
 <main class="wrap">
-  <div id="content" aria-live="polite"></div>
+  <section class="panel" id="owner-upload" aria-labelledby="owner-title">
+    <div class="panel-head">
+      <h2 id="owner-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5m0 0L7.5 9.5M12 5l4.5 4.5"/><path d="M4 20h16"/></svg>
+        站主上传
+      </h2>
+      <span class="unlocked-tag" id="unlocked-tag" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>
+        已解锁，可以上传和删除
+      </span>
+    </div>
+    <p class="panel-note">只有站主能上传和删除文件，访客不用密码，直接在下面列表里下载。单个文件上限 <strong>450MB</strong>。</p>
 
-  <section class="owner-box" aria-labelledby="owner-title">
-    <h2 id="owner-title">站主上传说明</h2>
-    <p>本站只有站主能上传，访客只能浏览和下载。上传不需要在本页登录，直接去 GitHub 操作：</p>
-    <ol>
-      <li>点页面顶部的「站主上传」，用站主账号登录 GitHub；</li>
-      <li>新建一个 Release，标题就是文件在本站显示的分类名（比如「整合包」「工具」）；</li>
-      <li>把文件拖进附件区，发布后刷新本站，文件会自动出现在列表里。</li>
-    </ol>
-    <p>站规：单个文件不超过 <strong>450MB</strong>（GitHub 本身的上限是 2GB）。</p>
-    <a class="go" href="https://github.com/Sorry114514/sorry1145.github.io/releases/new" target="_blank" rel="noopener">去 GitHub 上传文件</a>
+    <form class="lock-form" id="lock-form">
+      <input type="password" id="admin-password" placeholder="输入站主密码" aria-label="站主密码" autocomplete="current-password" />
+      <button class="btn-primary" type="submit" id="unlock-btn">解锁</button>
+    </form>
+    <p class="form-error" id="lock-error" role="alert" hidden></p>
+
+    <div id="upload-area" hidden>
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="选择要上传的文件">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V6m0 0L8 10m4-4l4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        <p class="dz-title">把文件拖到这里，或点这里选择</p>
+        <p class="dz-sub">可以一次选多个，排队逐个上传 · 单个不超过 450MB</p>
+      </div>
+      <input type="file" id="file-input" multiple hidden />
+
+      <ul class="queue" id="queue"></ul>
+
+      <div class="upload-controls">
+        <div class="field">
+          <label for="category">分类名</label>
+          <input type="text" id="category" value="files" list="category-list" autocomplete="off" spellcheck="false" />
+          <datalist id="category-list"></datalist>
+          <span class="hint" id="category-hint">用英文、数字、- 或 _，比如 minecraft、tools；不改就是 files</span>
+        </div>
+        <button class="btn-primary" type="button" id="start-upload" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5m0 0L7.5 9.5M12 5l4.5 4.5"/><path d="M4 20h16"/></svg>
+          开始上传
+        </button>
+        <button class="btn-ghost" type="button" id="clear-queue" hidden>清空队列</button>
+        <button class="btn-ghost" type="button" id="lock-btn">锁定</button>
+      </div>
+    </div>
   </section>
+
+  <div id="content" aria-live="polite"></div>
 </main>
 
 <footer>
   <div class="wrap">
     <p>文件由站主上传，版权归原作者所有，仅供个人学习交流，请勿用于非法用途。</p>
-    <p>下载由 GitHub 提供，实际速度取决于你的网络环境。</p>
+    <p>下载速度取决于你的网络环境。</p>
   </div>
 </footer>
+
+<div class="modal-backdrop" id="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h2 id="modal-title">删除这个文件？</h2>
+    <p id="modal-text"></p>
+    <div class="modal-actions">
+      <button class="btn-ghost" type="button" id="modal-cancel">取消</button>
+      <button class="btn-danger" type="button" id="modal-confirm">确认删除</button>
+    </div>
+  </div>
+</div>
 
 <div class="toast" id="toast" role="status"></div>
 
 <script>
 (function () {
   "use strict";
-  var API = "https://api.github.com/repos/Sorry114514/sorry1145.github.io/releases";
+  var API_BASE = "https://kaiyi-files-api.ok3967496615.workers.dev";
+  var MAX_SIZE = 450 * 1024 * 1024;
+  var PW_KEY = "kaiyi_admin_password";
+
   var content = document.getElementById("content");
   var chipsBox = document.getElementById("chips");
   var searchInput = document.getElementById("search");
   var searchBox = document.getElementById("search-box");
   var refreshBtn = document.getElementById("refresh");
   var toastEl = document.getElementById("toast");
+  var lockForm = document.getElementById("lock-form");
+  var passwordInput = document.getElementById("admin-password");
+  var unlockBtn = document.getElementById("unlock-btn");
+  var lockError = document.getElementById("lock-error");
+  var uploadArea = document.getElementById("upload-area");
+  var unlockedTag = document.getElementById("unlocked-tag");
+  var dropzone = document.getElementById("dropzone");
+  var fileInput = document.getElementById("file-input");
+  var queueEl = document.getElementById("queue");
+  var categoryInput = document.getElementById("category");
+  var categoryHint = document.getElementById("category-hint");
+  var categoryList = document.getElementById("category-list");
+  var startBtn = document.getElementById("start-upload");
+  var clearBtn = document.getElementById("clear-queue");
+  var modalBackdrop = document.getElementById("modal-backdrop");
+  var modalText = document.getElementById("modal-text");
+  var modalConfirm = document.getElementById("modal-confirm");
+  var modalCancel = document.getElementById("modal-cancel");
 
-  var files = [];        // {name,size,date,downloads,group,url,ext,kind}
+  var files = [];        // {key,name,size,date,time,group,url,ext,kind}
   var sortMode = "newest";
-  var groupFilter = "";  // "" = all
+  var groupFilter = "";
   var query = "";
   var loaded = false;
+  var adminPassword = "";
+  var unlocked = false;
+  var queue = [];        // {id,file,status,percent,speed,note}
+  var queueSeq = 0;
+  var uploading = false;
+  var pendingDelete = null;
   var toastTimer = null;
 
   /* ---------- helpers ---------- */
@@ -322,22 +487,39 @@
     while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
     return (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)) + " " + units[i];
   }
-  function fmtDate(iso) {
-    var d = new Date(iso);
+  function parseTime(v) {
+    if (v == null || v === "") return 0;
+    if (typeof v === "number") return v < 1e12 ? v * 1000 : v;
+    var n = Number(v);
+    if (isFinite(n) && /^[0-9.]+$/.test(String(v).trim())) return n < 1e12 ? n * 1000 : n;
+    var t = Date.parse(v);
+    return isNaN(t) ? 0 : t;
+  }
+  function fmtDate(time) {
+    if (!time) return "";
+    var d = new Date(time);
     if (isNaN(d)) return "";
     return d.getFullYear() + "-" +
       String(d.getMonth() + 1).padStart(2, "0") + "-" +
       String(d.getDate()).padStart(2, "0");
   }
-  function fmtCount(n) {
-    if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, "") + "万";
-    return String(n);
-  }
-  function toast(msg) {
+  function toast(msg, ms) {
     toastEl.textContent = msg;
     toastEl.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, ms || 2400);
+  }
+  function downloadUrl(key) {
+    return API_BASE + "/api/download?key=" + encodeURIComponent(key);
+  }
+  function storePassword(pw) {
+    try {
+      if (pw) sessionStorage.setItem(PW_KEY, pw);
+      else sessionStorage.removeItem(PW_KEY);
+    } catch (e) { /* session storage unavailable; password lives in memory only */ }
+  }
+  function readStoredPassword() {
+    try { return sessionStorage.getItem(PW_KEY) || ""; } catch (e) { return ""; }
   }
 
   var KIND = {
@@ -370,7 +552,7 @@
       'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (GLYPH[kind] || GLYPH.other) + "</svg>";
   }
 
-  /* ---------- states ---------- */
+  /* ---------- list states ---------- */
   function showLoading() {
     content.innerHTML =
       '<div class="skeleton-grid" aria-label="正在加载文件列表">' +
@@ -382,9 +564,9 @@
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>' +
       "<h2>还没有文件</h2>" +
-      "<p>站主还没上传任何文件。等站主把文件传到 GitHub Releases，这里会自动出现下载列表，刷新一下就能看到。</p>" +
+      "<p>站主还没上传任何文件。站主在上方「站主上传」区输密码解锁后就能直接传，传完刷新这里就会出现下载列表。</p>" +
       '<button class="btn" type="button" id="empty-refresh">刷新看看</button></div>';
-    document.getElementById("empty-refresh").addEventListener("click", load);
+    document.getElementById("empty-refresh").addEventListener("click", function () { loadFiles(); });
   }
   function showNoMatch() {
     content.innerHTML =
@@ -400,38 +582,52 @@
       render();
     });
   }
-  function showError(msg) {
+  function showError() {
     content.innerHTML =
       '<div class="state error">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M12 4L2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.5"/></svg>' +
-      "<h2>文件列表加载失败</h2><p>" + esc(msg) + "</p>" +
+      "<h2>文件列表暂时加载不出来</h2>" +
+      "<p>可能是存储服务还没准备好，或者你的网络不太通。过一会儿点下面的按钮再试试。</p>" +
       '<button class="btn" type="button" id="retry">重新加载</button></div>';
-    document.getElementById("retry").addEventListener("click", load);
+    document.getElementById("retry").addEventListener("click", function () { loadFiles(); });
   }
 
-  /* ---------- render ---------- */
+  /* ---------- list render ---------- */
   function sorted(list) {
     var arr = list.slice();
     if (sortMode === "largest") arr.sort(function (a, b) { return b.size - a.size; });
-    else if (sortMode === "popular") arr.sort(function (a, b) { return b.downloads - a.downloads; });
+    else if (sortMode === "name") arr.sort(function (a, b) { return a.name.localeCompare(b.name); });
     else arr.sort(function (a, b) { return b.time - a.time; });
     return arr;
   }
   function card(f) {
-    return '<article class="card"><div class="card-top">' +
+    var html = '<article class="card"><div class="card-top">' +
       '<div class="tile ' + f.kind + '" aria-hidden="true">' + glyph(f.kind) +
       '<span class="ext">' + esc(f.ext || "file") + "</span></div>" +
       '<div style="min-width:0"><h3 class="fname">' + esc(f.name) + "</h3>" +
       '<div class="fmeta"><span class="size">' + fmtSize(f.size) + "</span>" +
       (f.date ? "<span>" + f.date + " 上传</span>" : "") +
-      "<span>下载 " + fmtCount(f.downloads) + " 次</span></div></div></div>" +
+      "</div></div></div>" +
       '<div class="card-actions">' +
       '<a class="dl-btn" href="' + esc(f.url) + '" rel="noopener">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10m0 0l-4-4m4 4l4-4"/><path d="M4 19h16"/></svg>' +
       "下载</a>" +
-      '<button class="copy-btn" type="button" data-copy="' + esc(f.url) + '">复制链接</button>' +
-      "</div></article>";
+      '<button class="copy-btn" type="button" data-copy="' + esc(f.url) + '">复制链接</button>';
+    if (unlocked) {
+      html += '<button class="delete-btn" type="button" data-delete="' + esc(f.key) + '" data-name="' + esc(f.name) + '">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0l-.8 12.2a2 2 0 0 1-2 1.8H8.8a2 2 0 0 1-2-1.8L6 7"/></svg>' +
+        "删除</button>";
+    }
+    return html + "</div></article>";
+  }
+  function groupFiles() {
+    var groups = [], byName = {};
+    files.forEach(function (f) {
+      if (!byName[f.group]) { byName[f.group] = { name: f.group, items: [] }; groups.push(byName[f.group]); }
+      byName[f.group].items.push(f);
+    });
+    return groups;
   }
   function renderChips(groups) {
     if (groups.length < 2) { chipsBox.innerHTML = ""; return; }
@@ -443,16 +639,16 @@
     });
     chipsBox.innerHTML = html;
   }
+  function renderCategoryOptions(groups) {
+    categoryList.innerHTML = groups.map(function (g) {
+      return '<option value="' + esc(g.name) + '"></option>';
+    }).join("");
+  }
   function render() {
     if (!loaded) return;
+    var groups = groupFiles();
+    renderCategoryOptions(groups);
     if (!files.length) { chipsBox.innerHTML = ""; showEmpty(); return; }
-
-    // group by release, preserving first-seen order
-    var groups = [], byName = {};
-    files.forEach(function (f) {
-      if (!byName[f.group]) { byName[f.group] = { name: f.group, items: [] }; groups.push(byName[f.group]); }
-      byName[f.group].items.push(f);
-    });
     renderChips(groups);
 
     var q = query.trim().toLowerCase();
@@ -463,17 +659,17 @@
           name: g.name,
           items: sorted(g.items.filter(function (f) {
             return !q || f.name.toLowerCase().indexOf(q) !== -1 ||
-                   g.name.toLowerCase().indexOf(q) !== -1;
+                   g.name.toLowerCase().indexOf(q) !== -1 ||
+                   f.key.toLowerCase().indexOf(q) !== -1;
           }))
         };
       })
       .filter(function (g) { return g.items.length; });
 
-    // order groups by their top item under current sort
     visible.sort(function (a, b) {
       var x = a.items[0], y = b.items[0];
       if (sortMode === "largest") return y.size - x.size;
-      if (sortMode === "popular") return y.downloads - x.downloads;
+      if (sortMode === "name") return a.name.localeCompare(b.name);
       return y.time - x.time;
     });
 
@@ -498,83 +694,423 @@
   function renderStats() {
     var box = document.getElementById("stats");
     if (!files.length) { box.hidden = true; return; }
-    var groups = {};
-    var size = 0, dl = 0;
-    files.forEach(function (f) { groups[f.group] = 1; size += f.size; dl += f.downloads; });
+    var groups = {}, size = 0, latest = 0;
+    files.forEach(function (f) {
+      groups[f.group] = 1; size += f.size;
+      if (f.time > latest) latest = f.time;
+    });
     document.getElementById("stat-files").textContent = files.length;
     document.getElementById("stat-size").textContent = fmtSize(size);
-    document.getElementById("stat-downloads").textContent = fmtCount(dl);
     document.getElementById("stat-groups").textContent = Object.keys(groups).length;
+    document.getElementById("stat-latest").textContent = fmtDate(latest) || "–";
     box.hidden = false;
   }
 
   /* ---------- data ---------- */
-  function fetchPage(page, acc) {
-    return fetch(API + "?per_page=100&page=" + page, {
-      headers: { "Accept": "application/vnd.github+json" }
+  function loadFiles(opts) {
+    opts = opts || {};
+    refreshBtn.disabled = true;
+    if (!loaded && !opts.silent) showLoading();
+    return fetch(API_BASE + "/api/files", { headers: { "Accept": "application/json" } })
+      .then(function (res) {
+        if (!res.ok) throw new Error("http_" + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        var list = (data && Array.isArray(data.files)) ? data.files : null;
+        if (!list) throw new Error("bad_response");
+        files = list
+          .filter(function (item) { return item && item.key && !/\/$/.test(item.key); })
+          .map(function (item) {
+            var key = String(item.key);
+            var parts = key.split("/").filter(function (p) { return p !== ""; });
+            var name = parts.length ? parts[parts.length - 1] : key;
+            var group = parts.length > 1 ? parts[0] : "未分类";
+            var ext = name.indexOf(".") !== -1 ? name.split(".").pop().toLowerCase() : "";
+            var time = parseTime(item.modified);
+            return {
+              key: key, name: name, group: group,
+              size: Number(item.size) || 0,
+              time: time, date: fmtDate(time),
+              url: downloadUrl(key), ext: ext, kind: kindOf(ext)
+            };
+          });
+        loaded = true;
+        if (groupFilter && !files.some(function (f) { return f.group === groupFilter; })) groupFilter = "";
+        renderStats();
+        render();
+        return true;
+      })
+      .catch(function () {
+        if (!loaded) {
+          if (!opts.silent) showError();
+        } else if (!opts.silent) {
+          toast("刷新失败，显示的还是上次的列表");
+        }
+        return false;
+      })
+      .then(function (ok) { refreshBtn.disabled = false; return ok; });
+  }
+
+  /* ---------- owner unlock ---------- */
+  function setUnlocked(on) {
+    unlocked = on;
+    lockForm.hidden = on;
+    uploadArea.hidden = !on;
+    unlockedTag.hidden = !on;
+    if (on) lockError.hidden = true;
+    render();
+  }
+  function lock(message) {
+    adminPassword = "";
+    storePassword("");
+    passwordInput.value = "";
+    setUnlocked(false);
+    if (message) toast(message, 3200);
+  }
+  function checkPassword(pw) {
+    return fetch(API_BASE + "/api/check", {
+      method: "POST",
+      headers: { "X-Admin-Password": pw }
     }).then(function (res) {
-      if (res.status === 403 || res.status === 429) {
-        var reset = res.headers.get("X-RateLimit-Reset");
-        var when = reset ? new Date(Number(reset) * 1000) : null;
-        var e1 = new Error("GitHub 接口暂时限流了" +
-          (when && !isNaN(when)
-            ? "，大约 " + when.getHours() + ":" + String(when.getMinutes()).padStart(2, "0") + " 后恢复"
-            : "，过一会儿") + "再刷新试试。");
-        e1.friendly = true;
-        throw e1;
+      if (res.status === 401) return "wrong";
+      if (!res.ok) return "error";
+      return res.json().then(
+        function (data) { return data && data.ok ? "ok" : "error"; },
+        function () { return "ok"; }
+      );
+    }, function () { return "error"; });
+  }
+  lockForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var pw = passwordInput.value;
+    if (!pw) {
+      lockError.textContent = "先输入站主密码。";
+      lockError.hidden = false;
+      passwordInput.focus();
+      return;
+    }
+    unlockBtn.disabled = true;
+    unlockBtn.textContent = "验证中…";
+    lockError.hidden = true;
+    checkPassword(pw).then(function (result) {
+      unlockBtn.disabled = false;
+      unlockBtn.textContent = "解锁";
+      if (result === "ok") {
+        adminPassword = pw;
+        storePassword(pw);
+        passwordInput.value = "";
+        setUnlocked(true);
+        toast("已解锁，拖文件进来就能传");
+      } else if (result === "wrong") {
+        lockError.textContent = "密码不对，再检查一下。";
+        lockError.hidden = false;
+        passwordInput.select();
+      } else {
+        lockError.textContent = "连不上上传接口，可能是服务还没准备好，过一会儿再试。";
+        lockError.hidden = false;
       }
-      if (!res.ok) {
-        var e2 = new Error("GitHub 返回了错误（HTTP " + res.status + "），稍后再刷新试试。");
-        e2.friendly = true;
-        throw e2;
+    });
+  });
+  document.getElementById("lock-btn").addEventListener("click", function () {
+    lock("已锁定，访客只能浏览和下载");
+  });
+  document.getElementById("owner-jump").addEventListener("click", function () {
+    setTimeout(function () {
+      if (!unlocked) passwordInput.focus({ preventScroll: true });
+      else dropzone.focus({ preventScroll: true });
+    }, 450);
+  });
+
+  /* ---------- upload queue ---------- */
+  function hasChinese(name) {
+    return /[\u3400-\u9fff\uf900-\ufaff]/.test(name);
+  }
+  function addFiles(fileList) {
+    var added = 0;
+    Array.prototype.forEach.call(fileList, function (file) {
+      var item = {
+        id: ++queueSeq, file: file, percent: 0, speed: 0,
+        status: file.size > MAX_SIZE ? "blocked" : "pending",
+        note: ""
+      };
+      queue.push(item);
+      added++;
+    });
+    if (added) renderQueue();
+  }
+  function statusText(item) {
+    if (item.status === "blocked") return "超过 450MB，不能上传，换个小一点的文件";
+    if (item.status === "pending") return "等待上传";
+    if (item.status === "presigning") return "正在准备上传…";
+    if (item.status === "uploading") {
+      var s = "上传中 " + item.percent + "%";
+      if (item.speed > 0) s += " · " + fmtSize(item.speed) + "/s";
+      return s;
+    }
+    if (item.status === "done") return "上传成功" + (item.note ? "，已存为 " + item.note : "");
+    if (item.status === "error") return item.note || "上传失败，点「开始上传」可以重试";
+    return "";
+  }
+  function renderQueue() {
+    queueEl.innerHTML = queue.map(function (item) {
+      var cls = item.status === "done" ? " done" : (item.status === "error" || item.status === "blocked") ? " error" : "";
+      var statusCls = item.status === "done" ? "ok"
+        : (item.status === "error" || item.status === "blocked") ? "err"
+        : item.status === "pending" ? "wait" : "";
+      var showBar = item.status === "uploading" || item.status === "done" || item.status === "presigning";
+      var html = '<li class="q-item' + cls + '" data-qid="' + item.id + '">' +
+        '<div class="q-top"><div class="q-main">' +
+        '<div class="q-name">' + esc(item.file.name) + "</div>" +
+        '<div class="q-meta"><span>' + fmtSize(item.file.size) + "</span></div>" +
+        "</div>" +
+        '<button class="q-remove" type="button" data-remove="' + item.id + '" aria-label="从队列移除 ' +
+          esc(item.file.name) + '"' + (item.status === "uploading" || item.status === "presigning" ? " disabled" : "") + ">×</button>" +
+        "</div>";
+      if (hasChinese(item.file.name) && item.status !== "done") {
+        html += '<div class="q-warn">文件名里有中文，上传后会被自动改成英文名，内容不受影响。</div>';
       }
-      return res.json().then(function (data) {
-        var all = acc.concat(Array.isArray(data) ? data : []);
-        if (Array.isArray(data) && data.length === 100 && page < 10) return fetchPage(page + 1, all);
-        return all;
+      if (showBar) {
+        html += '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+          item.percent + '"><i style="width:' + item.percent + '%"></i></div>';
+      }
+      html += '<div class="q-status ' + statusCls + '">' + esc(statusText(item)) + "</div></li>";
+      return html;
+    }).join("");
+    updateUploadButtons();
+  }
+  function updateQueueItem(item) {
+    var li = queueEl.querySelector('[data-qid="' + item.id + '"]');
+    if (!li) { renderQueue(); return; }
+    var bar = li.querySelector(".progress");
+    if (bar) {
+      bar.setAttribute("aria-valuenow", item.percent);
+      bar.firstChild.style.width = item.percent + "%";
+    }
+    var st = li.querySelector(".q-status");
+    if (st) st.textContent = statusText(item);
+  }
+  function updateUploadButtons() {
+    var hasPending = queue.some(function (i) { return i.status === "pending" || i.status === "error"; });
+    startBtn.disabled = uploading || !hasPending;
+    startBtn.lastChild.textContent = uploading ? " 上传中…" : " 开始上传";
+    clearBtn.hidden = !queue.length || uploading;
+  }
+  queueEl.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-remove]");
+    if (!btn || btn.disabled) return;
+    var id = Number(btn.getAttribute("data-remove"));
+    queue = queue.filter(function (i) { return i.id !== id; });
+    renderQueue();
+  });
+  clearBtn.addEventListener("click", function () {
+    queue = [];
+    renderQueue();
+  });
+
+  dropzone.addEventListener("click", function () { fileInput.click(); });
+  dropzone.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+  });
+  fileInput.addEventListener("change", function () {
+    if (fileInput.files.length) addFiles(fileInput.files);
+    fileInput.value = "";
+  });
+  ["dragenter", "dragover"].forEach(function (ev) {
+    dropzone.addEventListener(ev, function (e) {
+      e.preventDefault();
+      dropzone.classList.add("drag-over");
+    });
+  });
+  ["dragleave", "drop"].forEach(function (ev) {
+    dropzone.addEventListener(ev, function (e) {
+      e.preventDefault();
+      dropzone.classList.remove("drag-over");
+    });
+  });
+  dropzone.addEventListener("drop", function (e) {
+    if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+  });
+  document.addEventListener("dragover", function (e) { e.preventDefault(); });
+  document.addEventListener("drop", function (e) { e.preventDefault(); });
+
+  function validCategory() {
+    var cat = categoryInput.value.trim() || "files";
+    if (!/^[A-Za-z0-9_-]+$/.test(cat)) {
+      categoryHint.textContent = "分类名只能用英文、数字、- 或 _，改一下再传";
+      categoryHint.classList.add("bad");
+      categoryInput.focus();
+      return null;
+    }
+    categoryHint.textContent = "用英文、数字、- 或 _，比如 minecraft、tools；不改就是 files";
+    categoryHint.classList.remove("bad");
+    categoryInput.value = cat;
+    return cat;
+  }
+  categoryInput.addEventListener("input", function () {
+    categoryHint.classList.remove("bad");
+  });
+
+  function presign(item, category) {
+    return fetch(API_BASE + "/api/presign-upload", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Admin-Password": adminPassword
+      },
+      body: JSON.stringify({ name: item.file.name, size: item.file.size, category: category })
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (res.status === 401) { var e = new Error("unauthorized"); e.code = "unauthorized"; throw e; }
+        if (res.status === 400 && data && data.error === "file_too_large") {
+          var e2 = new Error("too_large"); e2.code = "too_large"; throw e2;
+        }
+        if (!res.ok || !data || !data.uploadUrl) throw new Error("presign_failed");
+        return data;
       });
     });
   }
-  function load() {
-    refreshBtn.disabled = true;
-    if (!loaded) showLoading();
-    fetchPage(1, []).then(function (releases) {
-      var list = [];
-      releases.forEach(function (r) {
-        if (r.draft) return;
-        var group = (r.name && r.name.trim()) || r.tag_name || "未分类";
-        (r.assets || []).forEach(function (a) {
-          var ext = (a.name.split(".").pop() || "").toLowerCase();
-          if (ext === a.name.toLowerCase()) ext = "";
-          list.push({
-            name: a.name,
-            size: a.size || 0,
-            date: fmtDate(a.created_at || a.updated_at),
-            time: new Date(a.created_at || a.updated_at || 0).getTime() || 0,
-            downloads: a.download_count || 0,
-            group: group,
-            url: a.browser_download_url,
-            ext: ext,
-            kind: kindOf(ext)
-          });
-        });
-      });
-      files = list;
-      loaded = true;
-      if (groupFilter && !files.some(function (f) { return f.group === groupFilter; })) groupFilter = "";
-      renderStats();
-      render();
-    }).catch(function (err) {
-      if (!loaded) {
-        showError(err && err.friendly ? err.message
-          : "连不上 GitHub，可能是网络不太通。检查一下连接，再点重新加载试试。");
-      } else {
-        toast("刷新失败，显示的还是上次的列表");
-      }
-    }).then(function () { refreshBtn.disabled = false; });
+  function putFile(item, uploadUrl) {
+    return new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      var started = Date.now();
+      xhr.open("PUT", uploadUrl, true);
+      xhr.setRequestHeader("Content-Type", item.file.type || "application/octet-stream");
+      xhr.upload.onprogress = function (e) {
+        if (!e.lengthComputable) return;
+        item.percent = Math.min(100, Math.round(e.loaded / e.total * 100));
+        var elapsed = (Date.now() - started) / 1000;
+        if (elapsed > 0.3) item.speed = e.loaded / elapsed;
+        updateQueueItem(item);
+      };
+      xhr.onload = function () {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          item.percent = 100;
+          resolve();
+        } else {
+          reject(new Error("put_" + xhr.status));
+        }
+      };
+      xhr.onerror = function () { reject(new Error("network")); };
+      xhr.onabort = function () { reject(new Error("aborted")); };
+      xhr.send(item.file);
+    });
   }
+  function uploadOne(item, category) {
+    item.status = "presigning";
+    item.percent = 0;
+    item.speed = 0;
+    item.note = "";
+    renderQueue();
+    return presign(item, category).then(function (data) {
+      item.status = "uploading";
+      renderQueue();
+      return putFile(item, data.uploadUrl).then(function () {
+        item.status = "done";
+        item.note = data.key ? String(data.key).split("/").pop() : "";
+        renderQueue();
+        return loadFiles({ silent: true });
+      });
+    }).catch(function (err) {
+      item.status = "error";
+      if (err && err.code === "unauthorized") {
+        item.note = "站主密码已失效，请重新解锁后再传";
+        renderQueue();
+        lock("站主密码已失效，请重新解锁");
+        throw err;
+      }
+      item.note = err && err.code === "too_large"
+        ? "超过 450MB，不能上传"
+        : "上传失败，检查网络后点「开始上传」重试";
+      renderQueue();
+    });
+  }
+  startBtn.addEventListener("click", function () {
+    if (uploading) return;
+    var category = validCategory();
+    if (!category) return;
+    uploading = true;
+    updateUploadButtons();
+    var succeeded = 0, failed = 0;
+    function next() {
+      var item = queue.filter(function (i) {
+        return i.status === "pending" || i.status === "error";
+      })[0];
+      if (!item) {
+        uploading = false;
+        renderQueue();
+        loadFiles({ silent: true });
+        if (succeeded && !failed) toast("全部上传成功，列表已刷新");
+        else if (succeeded) toast("传好了 " + succeeded + " 个，" + failed + " 个失败，可以重试", 3600);
+        else if (failed) toast("上传失败，检查网络后再试", 3600);
+        return;
+      }
+      var wasError = item.status === "error";
+      uploadOne(item, category).then(function () {
+        if (item.status === "done") succeeded++; else failed++;
+        next();
+      }, function () {
+        // unauthorized: stop the queue
+        uploading = false;
+        if (wasError) { /* keep state */ }
+        renderQueue();
+      });
+    }
+    next();
+  });
 
-  /* ---------- events ---------- */
+  /* ---------- delete ---------- */
+  function openDeleteModal(key, name) {
+    pendingDelete = { key: key, name: name };
+    modalText.textContent = "「" + name + "」删掉后访客就下载不到了，这个操作不能恢复。";
+    modalConfirm.disabled = false;
+    modalConfirm.textContent = "确认删除";
+    modalBackdrop.hidden = false;
+    modalCancel.focus();
+  }
+  function closeDeleteModal() {
+    modalBackdrop.hidden = true;
+    pendingDelete = null;
+  }
+  modalCancel.addEventListener("click", closeDeleteModal);
+  modalBackdrop.addEventListener("click", function (e) {
+    if (e.target === modalBackdrop) closeDeleteModal();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !modalBackdrop.hidden) closeDeleteModal();
+  });
+  modalConfirm.addEventListener("click", function () {
+    if (!pendingDelete) return;
+    var target = pendingDelete;
+    modalConfirm.disabled = true;
+    modalConfirm.textContent = "删除中…";
+    fetch(API_BASE + "/api/delete?key=" + encodeURIComponent(target.key), {
+      method: "DELETE",
+      headers: { "X-Admin-Password": adminPassword }
+    }).then(function (res) {
+      if (res.status === 401) {
+        closeDeleteModal();
+        lock("站主密码已失效，请重新解锁");
+        return;
+      }
+      if (!res.ok) throw new Error("delete_failed");
+      closeDeleteModal();
+      toast("已删除「" + target.name + "」");
+      loadFiles({ silent: true }).then(function (ok) {
+        if (!ok) {
+          files = files.filter(function (f) { return f.key !== target.key; });
+          renderStats();
+          render();
+        }
+      });
+    }).catch(function () {
+      modalConfirm.disabled = false;
+      modalConfirm.textContent = "确认删除";
+      toast("删除失败，检查网络后再试", 3200);
+    });
+  });
+
+  /* ---------- toolbar & list events ---------- */
   searchInput.addEventListener("input", function () {
     query = searchInput.value;
     searchBox.classList.toggle("has-text", !!query);
@@ -601,8 +1137,13 @@
     groupFilter = btn.getAttribute("data-group") || "";
     render();
   });
-  refreshBtn.addEventListener("click", load);
+  refreshBtn.addEventListener("click", function () { loadFiles(); });
   content.addEventListener("click", function (e) {
+    var del = e.target.closest("[data-delete]");
+    if (del) {
+      openDeleteModal(del.getAttribute("data-delete"), del.getAttribute("data-name") || "");
+      return;
+    }
     var btn = e.target.closest("[data-copy]");
     if (!btn) return;
     var url = btn.getAttribute("data-copy");
@@ -629,7 +1170,16 @@
     document.body.removeChild(ta);
   }
 
-  load();
+  /* ---------- init ---------- */
+  var stored = readStoredPassword();
+  if (stored) {
+    adminPassword = stored;
+    setUnlocked(true);
+    checkPassword(stored).then(function (result) {
+      if (result === "wrong") lock("站主密码已失效，请重新解锁");
+    });
+  }
+  loadFiles();
 })();
 </script>
 </body>
