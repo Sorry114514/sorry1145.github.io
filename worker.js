@@ -82,40 +82,33 @@ async function s3Request(env, method, key, query = {}) {
   return fetch(url, { method });
 }
 
-// 给桶设置 CORS（允许下载站页面直传）。用 S3 PutBucketCors，SigV4 头签名。
+// 给桶设置 CORS（允许下载站页面直传）。桶已有 B2 原生 CORS 规则，必须走 B2 原生 API。
 async function putBucketCors(env) {
-  const xml = `<?xml version="1.0" encoding="UTF-8"?><CORSConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><CORSRule><AllowedOrigin>https://sorry114514.github.io</AllowedOrigin><AllowedMethod>PUT</AllowedMethod><AllowedMethod>GET</AllowedMethod><AllowedMethod>HEAD</AllowedMethod><AllowedHeader>*</AllowedHeader><ExposeHeader>ETag</ExposeHeader><MaxAgeSeconds>3600</MaxAgeSeconds></CORSRule></CORSConfiguration>`;
-  const now = new Date();
-  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
-  const dateStamp = amzDate.slice(0, 8);
-  const region = env.B2_REGION;
-  const host = `${env.B2_BUCKET}.${env.B2_ENDPOINT}`;
-  const payloadHash = await sha256Hex(xml);
-  const md5buf = await crypto.subtle.digest("MD5", new TextEncoder().encode(xml));
-  const contentMd5 = btoa(String.fromCharCode(...new Uint8Array(md5buf)));
-  const headers = {
-    "content-md5": contentMd5,
-    "content-type": "application/xml",
-    host,
-    "x-amz-content-sha256": payloadHash,
-    "x-amz-date": amzDate,
-  };
-  const signedHeaders = Object.keys(headers).sort().join(";");
-  const canonicalHeaders = Object.keys(headers).sort().map((k) => `${k}:${headers[k]}\n`).join("");
-  const canonicalRequest = ["PUT", "/", "cors=", canonicalHeaders, signedHeaders, payloadHash].join("\n");
-  const scope = `${dateStamp}/${region}/s3/aws4_request`;
-  const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, await sha256Hex(canonicalRequest)].join("\n");
-  let signingKey = await hmac("AWS4" + env.B2_APP_KEY, dateStamp);
-  signingKey = await hmac(signingKey, region);
-  signingKey = await hmac(signingKey, "s3");
-  signingKey = await hmac(signingKey, "aws4_request");
-  const signature = toHex(await hmac(signingKey, stringToSign));
-  const authorization = `AWS4-HMAC-SHA256 Credential=${env.B2_KEY_ID}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
-  return fetch(`https://${host}/?cors`, {
-    method: "PUT",
-    headers: { ...headers, authorization },
-    body: xml,
+  const auth = await fetch("https://api.backblazeb2.com/b2api/v3/b2_authorize_account", {
+    headers: { authorization: "Basic " + btoa(env.B2_KEY_ID + ":" + env.B2_APP_KEY) },
   });
+  const authJson = await auth.json().catch(() => ({}));
+  if (!auth.ok) return new Response(JSON.stringify(authJson).slice(0, 500), { status: auth.status });
+  const apiUrl = authJson.apiInfo?.storageApi?.apiUrl || authJson.apiUrl;
+  const accountId = authJson.accountId;
+  const res = await fetch(apiUrl + "/b2api/v3/b2_update_bucket", {
+    method: "POST",
+    headers: { authorization: authJson.authorizationToken, "content-type": "application/json" },
+    body: JSON.stringify({
+      accountId,
+      bucketId: "f694821d957daf6ea22f0610",
+      corsRules: [{
+        corsRuleName: "kaiyi-files-web",
+        allowedOrigins: ["https://sorry114514.github.io"],
+        allowedHeaders: ["*"],
+        allowedOperations: ["s3_put", "s3_get", "s3_head"],
+        exposeHeaders: ["etag"],
+        maxAgeSeconds: 3600,
+      }],
+    }),
+  });
+  const text = await res.text();
+  return new Response(text.slice(0, 500), { status: res.status });
 }
 
 function checkAdmin(request, env) {
