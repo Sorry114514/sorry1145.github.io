@@ -1,0 +1,11 @@
+name = "kaiyi-files-api"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+B2_BUCKET = "kaiyi-files"
+B2_ENDPOINT = "s3.us-east-005.backblazeb2.com"
+B2_REGION = "us-east-005"
+# Secrets (set in Cloudflare dashboard, never commit):
+# B2_KEY_ID, B2_APP_KEY, ADMIN_PASSWORD
