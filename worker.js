@@ -82,6 +82,42 @@ async function s3Request(env, method, key, query = {}) {
   return fetch(url, { method });
 }
 
+// 给桶设置 CORS（允许下载站页面直传）。用 S3 PutBucketCors，SigV4 头签名。
+async function putBucketCors(env) {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><CORSConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><CORSRule><AllowedOrigin>https://sorry114514.github.io</AllowedOrigin><AllowedMethod>PUT</AllowedMethod><AllowedMethod>GET</AllowedMethod><AllowedMethod>HEAD</AllowedMethod><AllowedHeader>*</AllowedHeader><ExposeHeader>ETag</ExposeHeader><MaxAgeSeconds>3600</MaxAgeSeconds></CORSRule></CORSConfiguration>`;
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const region = env.B2_REGION;
+  const host = `${env.B2_BUCKET}.${env.B2_ENDPOINT}`;
+  const payloadHash = await sha256Hex(xml);
+  const md5buf = await crypto.subtle.digest("MD5", new TextEncoder().encode(xml));
+  const contentMd5 = btoa(String.fromCharCode(...new Uint8Array(md5buf)));
+  const headers = {
+    "content-md5": contentMd5,
+    "content-type": "application/xml",
+    host,
+    "x-amz-content-sha256": payloadHash,
+    "x-amz-date": amzDate,
+  };
+  const signedHeaders = Object.keys(headers).sort().join(";");
+  const canonicalHeaders = Object.keys(headers).sort().map((k) => `${k}:${headers[k]}\n`).join("");
+  const canonicalRequest = ["PUT", "/", "cors=", canonicalHeaders, signedHeaders, payloadHash].join("\n");
+  const scope = `${dateStamp}/${region}/s3/aws4_request`;
+  const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, await sha256Hex(canonicalRequest)].join("\n");
+  let signingKey = await hmac("AWS4" + env.B2_APP_KEY, dateStamp);
+  signingKey = await hmac(signingKey, region);
+  signingKey = await hmac(signingKey, "s3");
+  signingKey = await hmac(signingKey, "aws4_request");
+  const signature = toHex(await hmac(signingKey, stringToSign));
+  const authorization = `AWS4-HMAC-SHA256 Credential=${env.B2_KEY_ID}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
+  return fetch(`https://${host}/?cors`, {
+    method: "PUT",
+    headers: { ...headers, authorization },
+    body: xml,
+  });
+}
+
 function checkAdmin(request, env) {
   const pw = request.headers.get("X-Admin-Password") || "";
   return env.ADMIN_PASSWORD && pw === env.ADMIN_PASSWORD;
@@ -153,6 +189,14 @@ export default {
       const res = await s3Request(env, "DELETE", key);
       if (!res.ok && res.status !== 204) return json({ error: "delete_failed", status: res.status }, 502);
       return json({ ok: true });
+    }
+
+    // 设置桶 CORS（站主密码，修浏览器直传被拦）
+    if (url.pathname === "/api/setup-cors" && request.method === "POST") {
+      if (!checkAdmin(request, env)) return json({ error: "bad_password" }, 401);
+      const res = await putBucketCors(env);
+      const text = await res.text();
+      return json({ ok: res.ok, status: res.status, detail: text.slice(0, 500) }, res.ok ? 200 : 502);
     }
 
     // 验证站主密码（页面解锁上传区用）
