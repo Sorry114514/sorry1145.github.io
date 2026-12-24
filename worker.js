@@ -108,7 +108,7 @@ export default {
     // 文件列表（公开）
     if (url.pathname === "/api/files" && request.method === "GET") {
       const res = await s3Request(env, "GET", "", { "list-type": "2", "max-keys": "1000" });
-      if (!res.ok) return json({ error: "list_failed", status: res.status }, 502);
+      if (!res.ok) return json({ error: "list_failed", status: res.status, detail: (await res.text()).slice(0, 500) }, 502);
       const xml = await res.text();
       const files = [];
       for (const m of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
